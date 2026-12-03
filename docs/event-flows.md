@@ -34,7 +34,9 @@ Examples:
 - `currentSort`: stores the selected sorting order.
 - `favoritesOnly`: stores whether the favorites filter is active.
 - `currentMemory`: stores the memory currently displayed in the modal.
+- `lastFocusedElement`: stores the element that opened the modal.
 - `entriesPerPage`: stores the maximum number of cards displayed per page.
+- `STORAGE_KEY`: stores the Local Storage key.
 
 Data types include:
 
@@ -43,6 +45,7 @@ Data types include:
 - Number: current page and entries per page.
 - Array: saved entries and selected entry IDs.
 - Object: each individual joy entry.
+- Null: the initial value of `currentMemory`.
 
 ### 2.2 Arrays
 
@@ -58,6 +61,8 @@ The application uses array methods to:
 - Display entries for the current page using `slice()`.
 - Find an entry using `find()`.
 - Remove entries by creating a filtered array.
+- Loop through entries using `forEach()`.
+- Convert selected entries into IDs using `map()`.
 
 The `selectedJoys` array stores the IDs of entries selected for bulk deletion.
 
@@ -97,12 +102,17 @@ Important functions include:
 - `loadJoys()` – Loads saved entries from Local Storage.
 - `saveJoys()` – Saves entries to Local Storage.
 - `handleAddJoy()` – Validates and adds a new entry.
+- `getTodayCount()` – Counts entries created today.
+- `validateJoy()` – Checks the journal note requirements.
 - `displayJoys()` – Displays the entry cards.
+- `getFilteredJoys()` – Filters and sorts saved entries.
 - `toggleFavorite()` – Changes an entry's favorite status.
 - `deleteJoy()` – Deletes one entry.
+- `handleSelectAll()` – Selects or deselects filtered entries.
 - `deleteSelectedJoys()` – Deletes selected entries.
 - `changePage()` – Changes the current page.
 - `generateMemory()` – Selects and displays a random memory.
+- `toggleModalFavorite()` – Changes the favorite status of the current memory.
 - `closeMemoryModal()` – Closes the memory modal.
 - `clearSavedData()` – Clears all saved entries.
 
@@ -120,8 +130,10 @@ Examples:
 - Check whether the Favorites Only filter is active.
 - Check whether the user confirms a deletion.
 - Check whether saved data exists.
+- Check whether saving data is successful.
 - Check whether the current page is the first or last page.
-- Check whether the memory modal should be displayed.
+- Check whether any entries are selected.
+- Check whether the memory modal is displayed.
 
 These conditions help the application respond correctly to different user actions.
 
@@ -132,11 +144,12 @@ Loops allow the application to process multiple entries.
 Examples:
 
 - Use `forEach()` to create and display multiple joy cards.
-- Use `forEach()` to check selected entries and update their selection states.
-- Process multiple selected entries when the user chooses Select All.
+- Use `forEach()` to update visible entry checkboxes.
+- Use `map()` to collect entry IDs for Select All.
+- Use array methods to process selected entries.
 - Create the visible cards for the current page.
 
-Loops reduce repeated code and allow the application to work with different numbers of entries.
+These methods reduce repeated code and allow the application to work with different numbers of entries.
 
 ### 2.7 DOM Manipulation and Events
 
@@ -151,6 +164,7 @@ Examples:
 - Use `replaceChildren()` to update the entry list.
 - Update the visibility of the empty state and memory modal.
 - Update the word counter, pagination, and selected-entry count.
+- Update button states and checkbox states.
 
 Events include:
 
@@ -173,15 +187,16 @@ flowchart TD
     B --> C[DOMContentLoaded event]
     C --> D[initializeApp]
     D --> E[loadJoys]
-    E --> F{Saved data exists?}
-    F -->|Yes| G[Read and parse Local Storage data]
-    F -->|No| H[Start with an empty joys array]
-    G --> I[Set initial state]
-    H --> I
-    I --> J[Update word counter and daily limit]
-    J --> K[Display joy entries]
-    K --> L[Update pagination and selection]
-    L --> M[Application is ready]
+    E --> F[Read Local Storage]
+    F --> G{Saved data exists and is valid?}
+    G -->|Yes| H[Parse and validate saved entries]
+    G -->|No| I[Start with an empty joys array]
+    H --> J[Set initial state]
+    I --> J
+    J --> K[Update word counter and daily limit]
+    K --> L[Display joy entries]
+    L --> M[Update pagination and selection]
+    M --> N[Application is ready]
 ```
 
 **JavaScript concepts used:**
@@ -189,7 +204,7 @@ flowchart TD
 - Variables and arrays store the application data.
 - Objects represent individual entries.
 - Functions load and display the data.
-- Conditionals check whether saved data exists.
+- Conditionals check whether saved data exists and is valid.
 - DOM manipulation updates the interface.
 - Events start the application after the HTML loads.
 
@@ -204,11 +219,13 @@ The word counter updates when the user types in the note field.
 ```mermaid
 flowchart TD
     A[User types in the note field] --> B[input event]
-    B --> C[Calculate word count]
-    C --> D[Update word counter]
-    D --> E{Word count valid?}
-    E -->|Yes| F[Show valid word count]
-    E -->|No| G[Show word count guidance]
+    B --> C[updateWordCount]
+    C --> D[Calculate word count]
+    D --> E[Update word counter]
+    E --> F{Word count status?}
+    F -->|Below 90| G[Show minimum word guidance]
+    F -->|90 to 120| H[Show valid word guidance]
+    F -->|Above 120| I[Show maximum word guidance]
 ```
 
 The word counter provides immediate feedback before the user saves the entry.
@@ -221,21 +238,25 @@ The user can save a note only when it meets the application requirements.
 flowchart TD
     A[User clicks Save Joy] --> B[submit event]
     B --> C[handleAddJoy]
-    C --> D[Read title and note]
-    D --> E[Calculate word count]
-    E --> F{Note has 90 to 120 words?}
-    F -->|No| G[Show validation error]
-    F -->|Yes| H{Already saved 3 entries today?}
-    H -->|Yes| I[Show daily limit message]
-    H -->|No| J[Create a new entry object]
-    J --> K[Add entry to joys array]
-    K --> L[Save data to Local Storage]
-    L --> M{Save successful?}
-    M -->|No| N[Restore previous data and show error]
-    M -->|Yes| O[Reset the form]
-    O --> P[Update word counter and daily limit]
-    P --> Q[Display updated entry list]
-    Q --> R[Show success message]
+    C --> D[Clear previous messages]
+    D --> E[Read title and note]
+    E --> F[validateJoy]
+    F --> G{Note is empty?}
+    G -->|Yes| H[Show empty note error]
+    G -->|No| I{Note has 90 to 120 words?}
+    I -->|No| J[Show word count error]
+    I -->|Yes| K{Already saved 3 entries today?}
+    K -->|Yes| L[Show daily limit error]
+    K -->|No| M[Create a new entry object]
+    M --> N[Add entry to joys array]
+    N --> O[Save data to Local Storage]
+    O --> P{Save successful?}
+    P -->|No| Q[Remove new entry from joys and show error]
+    P -->|Yes| R[Reset the form]
+    R --> S[Reset current page and selection]
+    S --> T[Update word counter and daily limit]
+    T --> U[Display updated entry list]
+    U --> V[Show success message]
 ```
 
 **Validation rules:**
@@ -244,15 +265,38 @@ flowchart TD
 - The note must contain between 90 and 120 words.
 - Users can save a maximum of three entries per day.
 - The title is optional.
+- If no title is provided, the current date is used as the title.
 - The date is added automatically.
 
 **Data changes:**
 
-A new entry object is added to the `joys` array.
+A new entry object is added to the `joys` array using `unshift()`.
 
 The application saves the updated array to Local Storage using the key:
 
 `moments-of-joy-entries`
+
+If saving fails, the new entry is removed from the array and an error message is displayed.
+
+### 4.3 Daily Entry Limit
+
+The application checks how many entries have been created on the current local date.
+
+```mermaid
+flowchart TD
+    A[User submits a new entry] --> B[getTodayCount]
+    B --> C[Get today's local date]
+    C --> D[Filter entries with today's date]
+    D --> E[Count today's entries]
+    E --> F{Three or more entries?}
+    F -->|Yes| G[Prevent saving and show daily limit message]
+    F -->|No| H[Allow the user to save an entry]
+    H --> I[Update remaining entry count]
+```
+
+The daily limit is based on the number of entries currently saved for today.
+
+If a user deletes an entry created today, the remaining daily allowance increases.
 
 ---
 
@@ -277,7 +321,9 @@ flowchart TD
     J --> K[Create joy cards]
     K --> L[Update pagination]
     L --> M[Update selection information]
-    M --> N[Display cards or empty state]
+    M --> N{Any filtered entries?}
+    N -->|Yes| O[Display entry cards]
+    N -->|No| P[Display empty state]
 ```
 
 The application displays a maximum of seven cards per page.
@@ -289,11 +335,12 @@ Users can change the order of their saved entries.
 ```mermaid
 flowchart TD
     A[User changes sort option] --> B[change event]
-    B --> C[Update currentSort]
-    C --> D[Get filtered entries]
-    D --> E[Sort entries by date]
-    E --> F[Set current page to 1]
-    F --> G[Display updated entries]
+    B --> C[handleSortChange]
+    C --> D[Update currentSort]
+    D --> E[Set current page to 1]
+    E --> F[Get filtered entries]
+    F --> G[Sort entries by date]
+    G --> H[Display updated entries]
 ```
 
 The available sorting options are:
@@ -301,7 +348,7 @@ The available sorting options are:
 - Newest First.
 - Oldest First.
 
-The Reset Sort button restores the default sorting order.
+The Reset Sort button restores the default sorting order and turns off the Favorites Only filter.
 
 ### 5.3 Favorite and Unfavorite an Entry
 
@@ -312,15 +359,25 @@ flowchart TD
     A[User clicks favorite button] --> B[click event]
     B --> C[toggleFavorite]
     C --> D[Find selected entry]
-    D --> E[Change favorite value]
-    E --> F[Save updated data]
-    F --> G[Update entry list]
-    G --> H[Update modal if the same entry is open]
+    D --> E{Entry exists?}
+    E -->|No| F[Stop action]
+    E -->|Yes| G[Store previous favorite status]
+    G --> H[Change favorite value]
+    H --> I[Save updated data]
+    I --> J{Save successful?}
+    J -->|No| K[Restore previous favorite status]
+    J -->|Yes| L[Update entry list]
+    L --> M{Same entry is open in modal?}
+    M -->|Yes| N[Update modal favorite button]
+    M -->|No| O[Finish]
+    N --> O
 ```
 
 The `favorite` property changes between `true` and `false`.
 
 The updated status is saved to Local Storage.
+
+If saving fails, the previous favorite status is restored.
 
 ### 5.4 Favorites Only Filter
 
@@ -329,17 +386,18 @@ Users can choose to display only favorite entries.
 ```mermaid
 flowchart TD
     A[User changes Favorites Only] --> B[change event]
-    B --> C[Update favoritesOnly]
-    C --> D[Get all saved entries]
-    D --> E{Filter active?}
-    E -->|Yes| F[Keep favorite entries only]
-    E -->|No| G[Keep all entries]
-    F --> H[Set current page to 1]
-    G --> H
-    H --> I[Display updated entries]
+    B --> C[handleFavoritesFilter]
+    C --> D[Update favoritesOnly]
+    D --> E[Get all saved entries]
+    E --> F{Filter active?}
+    F -->|Yes| G[Keep favorite entries only]
+    F -->|No| H[Keep all entries]
+    G --> I[Set current page to 1]
+    H --> I
+    I --> J[Display updated entries]
 ```
 
-If no favorite entries exist, the application displays the appropriate empty state.
+If no entries match the filter, the application displays the empty state.
 
 ### 5.5 Delete One Entry
 
@@ -349,46 +407,64 @@ Users can delete an individual entry.
 flowchart TD
     A[User clicks Delete] --> B[click event]
     B --> C[deleteJoy]
-    C --> D[Ask for confirmation]
-    D --> E{User confirms?}
-    E -->|No| F[Keep the entry]
-    E -->|Yes| G[Remove entry from joys array]
-    G --> H[Remove entry from selectedJoys]
-    H --> I[Save updated data]
-    I --> J[Update daily limit]
-    J --> K[Display updated entries]
+    C --> D[Find selected entry]
+    D --> E{Entry exists?}
+    E -->|No| F[Stop action]
+    E -->|Yes| G[Ask for confirmation]
+    G --> H{User confirms?}
+    H -->|No| I[Keep the entry]
+    H -->|Yes| J[Store previous entries]
+    J --> K[Remove entry from joys array]
+    K --> L[Remove entry from selectedJoys]
+    L --> M[Save updated data]
+    M --> N{Save successful?}
+    N -->|No| O[Restore previous entries]
+    N -->|Yes| P[Display updated entries]
+    P --> Q[Update daily limit]
 ```
 
 The application asks for confirmation before deleting an entry.
 
 If the user cancels, the entry remains unchanged.
 
+If saving fails, the previous entries are restored.
+
+Deleting an entry created today also updates the remaining daily allowance.
+
 ### 5.6 Select Multiple Entries and Select All
 
-Users can select individual entries or select all entries currently shown by the filter.
+Users can select individual entries or select all entries currently included in the filter.
+
+**Individual selection:**
 
 ```mermaid
 flowchart TD
-    A[User selects a checkbox] --> B[change event]
-    B --> C[Update selectedJoys]
-    C --> D[Update selected count]
-    D --> E[Update Select All checkbox]
-    E --> F[Update Delete Selected button]
+    A[User changes an entry checkbox] --> B[change event]
+    B --> C[handleIndividualSelection]
+    C --> D{Checkbox checked?}
+    D -->|Yes| E[Add entry ID to selectedJoys]
+    D -->|No| F[Remove entry ID from selectedJoys]
+    E --> G[Update selection information]
+    F --> G
+    G --> H[Update selected count and Select All checkbox]
 ```
 
-For Select All:
+**Select All:**
 
 ```mermaid
 flowchart TD
     A[User clicks Select All] --> B[handleSelectAll]
     B --> C[Get currently filtered entries]
-    C --> D{Select All checked?}
-    D -->|Yes| E[Add all filtered entry IDs to selectedJoys]
-    D -->|No| F[Clear selectedJoys]
-    E --> G[Update all visible checkboxes]
-    F --> G
-    G --> H[Update selected count]
+    C --> D[Collect filtered entry IDs]
+    D --> E{Select All checked?}
+    E -->|Yes| F[Add all filtered entry IDs to selectedJoys]
+    E -->|No| G[Remove filtered IDs from selectedJoys]
+    F --> H[Update visible checkboxes]
+    G --> H
+    H --> I[Update selected count]
 ```
+
+Select All applies to all entries that match the current filter, including entries on other pages.
 
 The selected-entry count is updated whenever the selection changes.
 
@@ -400,19 +476,29 @@ Users can delete multiple selected entries at once.
 flowchart TD
     A[User clicks Delete Selected] --> B[click event]
     B --> C[deleteSelectedJoys]
-    C --> D{Any entries selected?}
-    D -->|No| E[Do nothing]
-    D -->|Yes| F[Ask for confirmation]
-    F --> G{User confirms?}
-    G -->|No| H[Keep selected entries]
-    G -->|Yes| I[Remove selected entries from joys]
-    I --> J[Clear selectedJoys]
-    J --> K[Save updated data]
-    K --> L[Update daily limit]
-    L --> M[Display updated entries]
+    C --> D[Get filtered entry IDs]
+    D --> E[Find selected entries within the filter]
+    E --> F{Any entries selected?}
+    F -->|No| G[Show selection alert]
+    F -->|Yes| H[Ask for confirmation]
+    H --> I{User confirms?}
+    I -->|No| J[Keep selected entries]
+    I -->|Yes| K[Store previous entries]
+    K --> L[Remove selected entries from joys]
+    L --> M[Remove deleted IDs from selectedJoys]
+    M --> N[Save updated data]
+    N --> O{Save successful?}
+    O -->|No| P[Restore previous entries]
+    O -->|Yes| Q[Set current page to 1]
+    Q --> R[Display updated entries]
+    R --> S[Update daily limit]
 ```
 
-The application removes the selected entries from the saved data and updates the interface.
+The application removes the selected entries that match the current filter.
+
+If the user cancels, no entries are deleted.
+
+If saving fails, the previous entries are restored.
 
 ### 5.8 Pagination
 
@@ -422,16 +508,21 @@ Pagination allows users to browse entries when there are more than seven cards.
 flowchart TD
     A[User clicks Previous or Next] --> B[click event]
     B --> C[changePage]
-    C --> D[Calculate new page]
-    D --> E{Page is within valid range?}
-    E -->|No| F[Keep current page]
-    E -->|Yes| G[Update currentPage]
-    G --> H[Display entries for new page]
-    H --> I[Update page information]
-    I --> J[Update Previous and Next buttons]
+    C --> D[Calculate total pages]
+    D --> E[Calculate new page]
+    E --> F{Page is within valid range?}
+    F -->|No| G[Keep current page]
+    F -->|Yes| H[Update currentPage]
+    H --> I[Display entries for new page]
+    I --> J[Update page information]
+    J --> K[Update Previous and Next buttons]
 ```
 
 The page information shows the current page and total number of pages.
+
+The Previous button is disabled on the first page.
+
+The Next button is disabled on the last page.
 
 ---
 
@@ -446,19 +537,22 @@ flowchart TD
     A[User clicks Generate Memory] --> B[click event]
     B --> C[generateMemory]
     C --> D{Any saved entries?}
-    D -->|No| E[Show empty state or message]
+    D -->|No| E[Show empty memory alert]
     D -->|Yes| F[Generate random index]
     F --> G[Select entry from joys array]
     G --> H[Set currentMemory]
-    H --> I[Display title and note]
-    I --> J[Display year]
-    J --> K[Show memory modal]
-    K --> L[Move keyboard focus to modal]
+    H --> I[Store previous focused element]
+    I --> J[Display title and note]
+    J --> K[Display year]
+    K --> L[Show memory modal]
+    L --> M[Move keyboard focus to close button]
 ```
 
 The random memory is selected from the complete `joys` array.
 
 Both favorite and non-favorite entries can be selected.
+
+The application stores the previously focused element so that keyboard focus can return to it when the modal closes.
 
 ### 6.2 Favorite a Memory in the Modal
 
@@ -468,20 +562,26 @@ Users can change the favorite status of the memory while viewing it.
 flowchart TD
     A[User clicks modal favorite button] --> B[click event]
     B --> C[toggleModalFavorite]
-    C --> D[Update current memory favorite status]
-    D --> E[Save updated data]
-    E --> F[Update modal favorite button]
-    F --> G[Update entry list]
+    C --> D[Check currentMemory]
+    D --> E{Memory exists?}
+    E -->|No| F[Stop action]
+    E -->|Yes| G[Call toggleFavorite]
+    G --> H[Update favorite status]
+    H --> I[Save updated data]
+    I --> J[Update modal favorite button]
+    J --> K[Update entry list]
 ```
 
 The change is also reflected in the main entry list.
+
+If saving fails, the previous favorite status is restored.
 
 ### 6.3 Close the Memory Modal
 
 Users can close the modal in three ways:
 
 - Click the close button.
-- Click outside the modal.
+- Click outside the modal content.
 - Press the Escape key.
 
 ```mermaid
@@ -495,8 +595,17 @@ flowchart TD
     E --> F
     F --> G[Hide modal]
     G --> H[Clear currentMemory]
-    H --> I[Restore previous keyboard focus]
+    H --> I{Previous focused element exists?}
+    I -->|Yes| J[Restore previous keyboard focus]
+    I -->|No| K[Finish]
+    J --> K
 ```
+
+The modal moves keyboard focus to the close button when opened and restores focus to the previous element when closed.
+
+The Escape key can also close the modal.
+
+A full keyboard focus trap is not currently implemented.
 
 The modal closes without deleting the saved memory.
 
@@ -510,21 +619,29 @@ Users can clear all saved entries using the Clear All Data button.
 flowchart TD
     A[User clicks Clear All Data] --> B[click event]
     B --> C[clearSavedData]
-    C --> D[Ask for confirmation]
-    D --> E{User confirms?}
-    E -->|No| F[Keep existing data]
-    E -->|Yes| G[Set joys to an empty array]
-    G --> H[Clear selectedJoys]
-    H --> I[Reset sort, filter, and page]
-    I --> J[Save empty array to Local Storage]
-    J --> K[Update daily limit]
-    K --> L[Display empty state]
-    L --> M[Show completion message]
+    C --> D{Any saved entries?}
+    D -->|No| E[Show no entries alert]
+    D -->|Yes| F[Ask for confirmation]
+    F --> G{User confirms?}
+    G -->|No| H[Keep existing data]
+    G -->|Yes| I[Store previous entries]
+    I --> J[Set joys to an empty array]
+    J --> K[Clear selectedJoys]
+    K --> L[Save empty array to Local Storage]
+    L --> M{Save successful?}
+    M -->|No| N[Restore previous entries]
+    M -->|Yes| O[Reset page, sorting, and filter]
+    O --> P[Reset control values]
+    P --> Q[Display empty state]
+    Q --> R[Update daily limit]
+    R --> S[Show completion message]
 ```
 
 After clearing the data, the application returns to its empty state.
 
 The empty array is saved to Local Storage under `moments-of-joy-entries`.
+
+If saving fails, the previous entries are restored.
 
 ---
 
@@ -551,14 +668,20 @@ The application uses:
 flowchart TD
     A[Application starts] --> B[loadJoys]
     B --> C[Read Local Storage]
-    C --> D{Data available and valid?}
-    D -->|Yes| E[Parse and prepare entries]
-    D -->|No| F[Use an empty array]
-    E --> G[Display entries]
-    F --> G
+    C --> D{Data exists?}
+    D -->|No| E[Use an empty array]
+    D -->|Yes| F[Parse JSON data]
+    F --> G{Data is an array?}
+    G -->|No| E
+    G -->|Yes| H[Validate individual entries]
+    H --> I[Restore favorite status]
+    I --> J[Display saved entries]
+    E --> J
 ```
 
 If there is no saved data, the application starts with an empty list.
+
+If the saved data cannot be parsed, the application displays an error message and starts with an empty array.
 
 ### 8.3 Saving Data
 
@@ -568,12 +691,26 @@ flowchart TD
     B --> C[Convert joys array to JSON]
     C --> D[Save to Local Storage]
     D --> E{Save successful?}
-    E -->|Yes| F[Continue application]
-    E -->|No| G[Return failure status]
-    G --> H[Show error feedback or restore previous data]
+    E -->|Yes| F[Return true]
+    E -->|No| G[Show error message]
+    G --> H[Return false]
+    F --> I[Continue application]
+    H --> J[Calling function restores previous data when implemented]
 ```
 
-The application handles storage errors so that users receive feedback if data cannot be saved.
+The `saveJoys()` function returns `true` when saving is successful and `false` when an error occurs.
+
+The calling functions use this result to restore previous data when necessary.
+
+For example:
+
+- `handleAddJoy()` removes the new entry if saving fails.
+- `toggleFavorite()` restores the previous favorite status.
+- `deleteJoy()` restores the previous entries.
+- `deleteSelectedJoys()` restores the previous entries.
+- `clearSavedData()` restores the previous entries.
+
+This prevents unsuccessful storage operations from being treated as completed changes.
 
 ---
 
