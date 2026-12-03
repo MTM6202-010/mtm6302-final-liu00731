@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Moments of Joy - A daily gratitude journal to save and revisit happy memories.">
+    <title>Moments of Joy | Daily Gratitude Journal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container header-content">
+            <div class="brand">
+                <span class="brand-icon" aria-hidden="true">✿</span>
+                <div>
+                    <h1>Moments of Joy</h1>
+                    <p>Notice the little things in life.</p>
+                </div>
+            </div>
+
+            <button type="button" class="button button-secondary" id="generate-memory-top">
+                ♥ Generate Memory
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Add a Joy -->
+        <section class="section add-section" aria-labelledby="add-heading">
+            <div class="section-heading">
+                <span class="section-number">01</span>
+                <div>
+                    <h2 id="add-heading">Add a Joy</h2>
+                    <p>Take a moment to remember something good.</p>
+                </div>
+            </div>
+
+            <form id="joy-form" novalidate>
+
+                <div class="form-group">
+                    <label for="joy-title">Title <span>(Optional)</span></label>
+                    <input
+                        type="text"
+                        id="joy-title"
+                        name="title"
+                        placeholder="Give your happy moment a name..."
+                        maxlength="80"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="joy-note">Your joy</label>
+                        <span class="word-count" id="word-count" aria-live="polite">
+                            0 / 120 words
+                        </span>
+                    </div>
+
+                    <textarea
+                        id="joy-note"
+                        name="note"
+                        rows="7"
+                        placeholder="Write about a little moment that made you happy..."
+                        required
+                        aria-describedby="word-count word-guidance form-error"
+                    ></textarea>
+
+                    <p class="field-guidance" id="word-guidance">
+                        Your note must contain 90–120 words.
+                    </p>
+                </div>
+
+                <p class="message message-error" id="form-error" role="alert" hidden>
+                    Please check your note and try again.
+                </p>
+
+                <p class="message message-success" id="form-success" role="status" hidden>
+                    Your joy has been saved!
+                </p>
+
+                <div class="form-footer">
+                    <p id="daily-limit">
+                        <strong>3</strong> joys available today
+                    </p>
+
+                    <button type="submit" class="button button-primary" id="save-joy">
+                        Save Joy
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- List of Your Joys -->
+        <section class="section list-section" aria-labelledby="list-heading">
+
+            <div class="section-heading">
+                <span class="section-number">02</span>
+                <div>
+                    <h2 id="list-heading">List of Your Joys</h2>
+                    <p>All the little things worth remembering.</p>
+                </div>
+            </div>
+
+            <!-- List Controls -->
+            <div class="list-controls">
+
+                <div class="filter-controls">
+                    <div class="control-group">
+                        <label for="sort-select">Sort by</label>
+                        <select id="sort-select">
+                            <option value="newest">Newest to Oldest</option>
+                            <option value="oldest">Oldest to Newest</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="button button-outline" id="reset-sort">
+                        Reset Sort
+                    </button>
+
+                    <label class="favorite-filter">
+                        <input type="checkbox" id="favorites-only">
+                        <span>Favorites Only</span>
+                    </label>
+                </div>
+
+                <div class="bulk-controls">
+                    <label class="select-all-label">
+                        <input type="checkbox" id="select-all">
+                        <span>Select All</span>
+                    </label>
+
+                    <span id="selected-count" aria-live="polite">
+                        0 selected
+                    </span>
+
+                    <button type="button" class="button button-danger" id="delete-selected">
+                        Delete Selected
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Journal Entries: JS injects joy-card here -->
+            <div class="entries-list" id="entries-list" aria-live="polite">
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state" hidden>
+                <span class="empty-icon" aria-hidden="true">♡</span>
+                <h3>No joys yet.</h3>
+                <p>Start adding little happy moments from your daily life.</p>
+            </div>
+
+            <!-- Pagination -->
+            <nav class="pagination" aria-label="Journal pages">
+                <button type="button" class="button button-outline" id="previous-page" disabled>
+                    ← Previous
+                </button>
+
+                <span id="page-info">Page 1 of 1</span>
+
+                <button type="button" class="button button-outline" id="next-page" disabled>
+                    Next →
+                </button>
+            </nav>
+
+        </section>
+
+        <!-- Saved Memories -->
+        <section class="section memories-section" aria-labelledby="memories-heading">
+            <span class="section-number">03</span>
+            <h2 id="memories-heading">Saved Memories</h2>
+
+            <p>
+                Sometimes, the smallest moments become our favourite memories.
+                Take a moment to revisit one.
+            </p>
+
+            <button type="button" class="button button-primary" id="generate-memory">
+                ♥ Generate a Memory
+            </button>
+        </section>
+
+        <button type="button" id="clear-data" class="delete-button">
+            Clear All Data
+        </button>
+
+    </main>
+
+    <!-- Random Memory Modal -->
+    <div
+        class="modal"
+        id="memory-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-heading"
+        aria-describedby="modal-note"
+        hidden
+    >
+        <div class="modal-content">
+
+            <button type="button" class="modal-close" id="close-modal" aria-label="Close memory">
+                ×
+            </button>
+
+            <span class="modal-decoration" aria-hidden="true">✿</span>
+
+            <p class="modal-eyebrow">A little moment to remember</p>
+
+            <h2 id="modal-heading">A Memory for You</h2>
+
+            <h3 id="modal-title"></h3>
+
+            <p id="modal-note"></p>
+
+            <p class="modal-year" id="modal-year"></p>
+
+            <button type="button" class="favorite-button" id="modal-favorite">
+                ♡ Favorite
+            </button>
+
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+</html>
